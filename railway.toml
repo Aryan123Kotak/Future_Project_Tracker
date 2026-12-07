@@ -1,0 +1,24 @@
+# Railway deployment config — builds the production Dockerfile (jemalloc,
+# non-root user, thruster, multi-stage) rather than Nixpacks.
+#
+# Required environment variables (set in Railway's dashboard, never in the repo):
+#   SECRET_KEY_BASE   — generate with `bin/rails secret`
+#   DATABASE_URL      — auto-injected by Railway's PostgreSQL plugin
+#   OWNER_EMAIL       — email for the initial login (seeded on first deploy)
+#   OWNER_PASSWORD    — password for the initial login (seeded on first deploy)
+# Optional:
+#   OWNER_NAME, WEB_CONCURRENCY, RAILS_MAX_THREADS
+#
+# On first boot bin/docker-entrypoint runs `rails db:prepare`, which creates
+# the schema and runs db/seeds.rb (creating the OWNER_* user). Later deploys
+# just run pending migrations.
+
+[build]
+builder = "dockerfile"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+healthcheckPath = "/up"
+healthcheckTimeout = 30
+restartPolicyType = "on_failure"
+restartPolicyMaxRetries = 3

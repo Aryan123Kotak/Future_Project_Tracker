@@ -1,0 +1,361 @@
+<% content_for :title, "School Projection Dashboard" %>
+<% content_for :head do %>
+  <meta name="turbo-visit-control" content="reload">
+  <link rel="stylesheet" href="/dashboard/styles.css">
+<% end %>
+
+<div style="background:#111;color:#fff;display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:5px 16px;font-size:11px;">
+  <span style="opacity:.8;">Signed in as <%= current_user.display_name %></span>
+  <%= button_to "Log out", session_path, method: :delete,
+        form: { style: "margin:0;display:inline;" },
+        style: "background:#e71d22;color:#fff;border:none;padding:4px 12px;border-radius:9999px;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;" %>
+</div>
+
+<div class="hdr">
+  <div>
+    <h1 id="hdrTitle">SCHOOL PROJECTION DASHBOARD</h1>
+    <div class="hdr-sub" id="hdrSub">Malpani Group — 30-Year Financial Model</div>
+  </div>
+  <div class="hdr-right">
+    <button class="btn-sm" onclick="toggleTheme()">🌙 Dark</button>
+    <button class="btn-sm" onclick="saveState(false)" title="Save all inputs">💾 Save</button>
+    <button class="btn-sm" style="background:#555;font-size:10px;" onclick="testDbStatus()" title="Test DB connection">🔍 DB Test</button>
+    <span id="_save_indicator" style="font-size:11px;color:#888;font-weight:500;padding:0 6px;">⏳ Loading…</span>
+    <!-- Project selector -->
+    <div id="projBar" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+      <span style="font-size:10px;color:rgba(255,255,255,.6);font-weight:600;">PROJECT:</span>
+      <select id="projSelect" onchange="switchProject(this.value)"
+        style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;
+               padding:4px 8px;border-radius:var(--rp);font-family:var(--ff);font-size:11px;font-weight:600;
+               cursor:pointer;max-width:160px;">
+        <option value="">— loading —</option>
+      </select>
+      <button class="btn-sm" style="font-size:10px;padding:4px 10px;" onclick="newProject()" title="New project">＋ New</button>
+      <button class="btn-sm" style="font-size:10px;padding:4px 10px;" onclick="renameProject()" title="Rename project">✏ Rename</button>
+      <button class="btn-sm" style="font-size:10px;padding:4px 10px;background:rgba(200,0,0,.35);" onclick="deleteProject()" title="Delete project">🗑</button>
+    </div>
+    <div style="position:relative;display:inline-block;">
+      <button class="btn-sm" onclick="toggleDlMenu()" title="Download report">⬇ Download ▾</button>
+      <div id="dlMenu" style="display:none;position:absolute;right:0;top:110%;background:var(--surf);border:1px solid var(--line);border-radius:var(--rp);box-shadow:var(--shad);z-index:999;min-width:160px;overflow:hidden;">
+        <button onclick="downloadPDF()" style="display:block;width:100%;text-align:left;padding:10px 16px;border:none;background:none;cursor:pointer;font-family:var(--ff);font-size:12px;color:var(--ink);font-weight:600;">📄 Download as PDF</button>
+        <button onclick="downloadWord()" style="display:block;width:100%;text-align:left;padding:10px 16px;border:none;background:none;cursor:pointer;font-family:var(--ff);font-size:12px;color:var(--ink);font-weight:600;">📝 Download as Word</button>
+      </div>
+    </div>
+    <button class="calc-btn btn-sm" style="background:var(--surf);color:var(--red);border:none;" onclick="compute()">▶ CALCULATE</button>
+  </div>
+</div>
+
+<div style="padding-top:18px;">
+<div class="tabbar">
+  <button class="tab" onclick="showTab('projects')">🗂 Projects</button>
+  <button class="tab on"  onclick="showTab('overview')">1 · Overview</button>
+  <button class="tab" onclick="showTab('expenses')">2 · Expenses</button>
+  <button class="tab" onclick="showTab('revenue')">3 · Revenue</button>
+  <button class="tab" onclick="showTab('rental')">4 · Rental</button>
+  <button class="tab" onclick="showTab('loan')">5 · Loan</button>
+  <button class="tab" onclick="showTab('summary')">6 · Summary</button>
+  <button class="tab" onclick="showTab('cashflow')">7 · CF &amp; IRR</button>
+  <button class="tab" onclick="showTab('charts')">8 · Charts</button>
+</div>
+
+<!-- ═══════ TAB 0 · PROJECTS ═══════════════════════════════ -->
+<div id="tab-projects" class="sec">
+  <div class="sec-t">My <span>Projects</span></div>
+  <div class="card" style="margin-bottom:16px;">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <input id="newProjName" type="text" placeholder="Enter project name e.g. Chembur IGCSE"
+        style="flex:1;min-width:200px;padding:8px 12px;border:1.5px solid var(--line);border-radius:var(--rp);
+               font-family:var(--ff);font-size:13px;background:var(--surf);color:var(--ink-b);outline:none;"
+        onkeydown="if(event.key==='Enter') createNewProjectFromInput()"
+        onfocus="this.style.borderColor='var(--red)'" onblur="this.style.borderColor='var(--line)'">
+      <button class="calc-btn" style="font-size:12px;white-space:nowrap;" onclick="createNewProjectFromInput()">＋ Create New Project</button>
+    </div>
+    <div style="font-size:10px;color:var(--ink-m);margin-top:6px;">Each project saves independently — fees, students, loans, expenses all stored separately.</div>
+  </div>
+  <div id="projectsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;"></div>
+</div>
+
+<!-- ═══════ TAB 1 · OVERVIEW ════════════════════════════════ -->
+<div id="tab-overview" class="sec on">
+  <div class="sec-t">Project <span>Overview</span></div>
+
+  <div class="card">
+    <div class="card-hd">School Identity</div>
+    <div class="form-grid">
+      <div class="fg"><label>School Name</label><input id="schoolName" value="Chembur CBSE School" type="text" oninput="syncHeader()"></div>
+      <div class="fg"><label>Board</label>
+        <select id="board">
+          <option>CBSE</option><option>ICSE</option><option>IGCSE</option><option>State Board</option><option>IB</option>
+        </select>
+      </div>
+      <div class="fg"><label>Total Student Capacity</label><input id="totalCap" type="number" value="2080"></div>
+      <div class="fg"><label>Projection Period (Years)</label>
+        <select id="projYrs">
+          <option value="15">15 Years</option>
+          <option value="20">20 Years</option>
+          <option value="30" selected>30 Years</option>
+        </select>
+      </div>
+      <div class="fg"><label>City / Location</label><input id="city" value="Chembur, Mumbai" type="text"></div>
+      <div class="fg"><label>Base Year Label</label><input id="baseYr" value="FY2026" type="text"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">Investment (fetched by Expenses &amp; Loan tabs)</div>
+    <div class="form-grid">
+      <div class="fg"><label>Interior / Fit-out Cost (₹ Cr)</label><input id="interiorCost" type="number" value="12" step="0.1"></div>
+      <div class="fg"><label>Security Deposit (₹ Cr)</label><input id="deposit" type="number" value="14.4" step="0.1"></div>
+      <div class="fg"><label>Total Loan Amount (₹ Cr) <span class="pill">auto</span></label><input id="totalLoanDisp" type="text" readonly style="background:var(--surf-s);color:var(--ink-m);" value="26.4 Cr"></div>
+      <div class="fg"><label>Equity / Own Contribution (₹ Cr)</label><input id="equity" type="number" value="0" step="0.1"><span class="hint">0 = fully loan-funded</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">Fee Structure — set per-grade fees &amp; hike in Revenue tab</div>
+    <div class="form-grid">
+      <div class="fg"><label>Default Fee Hike (%)</label><input id="feeHike" type="number" value="15" step="0.5" oninput="syncFeeHikeOv();autoCompute();"><span class="hint">Applied every N years to all grades</span></div>
+      <div class="fg"><label>Fee Hike Every (Years)</label><input id="feeFreq" type="number" value="2" min="1" oninput="syncFeeHikeOv();autoCompute();"></div>
+      <div class="fg"><label>Transport Fee per Student (₹/yr)</label><input id="transFee" type="number" value="25000"></div>
+    </div>
+    <p style="font-size:10px;color:var(--ink-m);margin-top:4px;">Individual grade fees &amp; per-year overrides → Revenue tab. Grade-wise defaults: PreK–UKG ₹1.8L · Gr1–5 ₹2.0L · Gr6–10 ₹2.3L · Gr11–12 ₹2.0L</p>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">Staffing (fetched by Expenses tab)</div>
+    <div class="form-grid">
+      <div class="fg"><label>Avg Monthly Salary – Year 1 (₹)</label><input id="avgSal" type="number" value="60000"></div>
+      <div class="fg"><label>Salary Escalation (% / yr)</label><input id="salEsc" type="number" value="5" step="0.5"></div>
+      <div class="fg"><label>EPF Employer Rate (%)</label><input id="epfRate" type="number" value="12" step="0.5"></div>
+    </div>
+  </div>
+
+  <div style="text-align:right;margin-top:4px;">
+    <button class="calc-btn" onclick="compute()">▶ CALCULATE ALL PROJECTIONS</button>
+  </div>
+</div>
+
+<!-- ═══════ TAB 2 · EXPENSES ════════════════════════════════ -->
+<div id="tab-expenses" class="sec">
+  <div class="sec-t">Expense <span>Working</span></div>
+
+  <!-- SUMMARY TABLE -->
+  <div class="card">
+    <div class="card-hd">Summary — Total Expenses by Head (₹ Crores)</div>
+    <div class="tw"><table id="expSummaryTable"></table></div>
+  </div>
+
+  <!-- EXP SUB-TABS -->
+  <div class="card" style="padding:0;">
+    <!-- Sub-tab bar -->
+    <div id="expSubTabBar" style="display:flex;flex-wrap:wrap;gap:0;border-bottom:2px solid var(--line);background:var(--surf-s);"></div>
+    <!-- Staff count row (only shown on h1 sub-tab) -->
+    <div id="staffCountWrap" style="padding:12px 16px 0;display:none;">
+      <div style="font-size:11px;font-weight:700;color:var(--red);margin-bottom:4px;">↳ Staff Count by Year (drives Salaries)</div>
+    </div>
+    <!-- Sub-tab content area -->
+    <div id="expSubTabContent" style="padding:16px;"></div>
+  </div>
+</div>
+
+<!-- ═══════ TAB 3 · REVENUE ═════════════════════════════════ -->
+<div id="tab-revenue" class="sec">
+  <div class="sec-t">Revenue <span>Working</span></div>
+
+  <!-- Top controls -->
+  <div class="card" style="padding:12px 18px;">
+    <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:11px;font-weight:700;color:var(--ink-m);">ONE-TIME ADMISSION FEE:</span>
+        <span style="font-size:12px;font-weight:600;">₹</span>
+        <input id="admCharge" type="number" value="50000" step="5000"
+          style="width:90px;border:1.5px solid var(--line);border-radius:4px;padding:4px 8px;font-size:13px;font-weight:700;text-align:right;background:var(--surf);color:var(--ink-b);"
+          oninput="autoCompute();">
+        <span style="font-size:11px;color:var(--ink-m);">per new student (Year 1 = all students)</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:11px;font-weight:700;color:var(--ink-m);">FEE HIKE:</span>
+        <input id="feeHikeRev" type="number" value="15" step="0.5" style="width:46px;border:1.5px solid var(--line);border-radius:4px;padding:4px 6px;font-size:12px;text-align:center;background:var(--surf);color:var(--ink-b);" oninput="syncFeeHike();autoCompute();">%
+        <span style="font-size:11px;color:var(--ink-m);">every</span>
+        <input id="feeFreqRev" type="number" value="2" min="1" style="width:36px;border:1.5px solid var(--line);border-radius:4px;padding:4px 6px;font-size:12px;text-align:center;background:var(--surf);color:var(--ink-b);" oninput="syncFeeHike();autoCompute();">
+        <span style="font-size:11px;color:var(--ink-m);">years</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grade-group sub-tabs -->
+  <div class="card" style="padding:0;">
+    <div id="revSubTabBar" style="display:flex;flex-wrap:wrap;gap:0;border-bottom:2px solid var(--line);background:var(--surf-s);"></div>
+    <div id="revSubTabContent" style="padding:16px;"></div>
+  </div>
+
+  <!-- TABLE 3: Revenue summary -->
+  <div class="card">
+    <div class="card-hd">Table 3 — Tuition Fee Revenue by Grade (₹ Crores) &nbsp;
+      <span style="font-size:10px;font-weight:400;color:var(--ink-m);">Auto-computed · Students × Fee ÷ 1 Crore</span>
+    </div>
+    <div class="tw"><table id="revCalcTable"></table></div>
+  </div>
+
+  <!-- TABLE 4: New Admissions & One-time Revenue -->
+  <div class="card" style="border-left:4px solid #2e7d32;">
+    <div class="card-hd">Table 4 — New Admissions &amp; One-time Revenue &nbsp;
+      <span style="font-size:10px;font-weight:400;color:var(--ink-m);">
+        New admissions = increase in student count vs prior year ·
+        Revenue = new admissions × ₹<span id="admChargeDisp">50,000</span>
+      </span>
+    </div>
+    <div class="tw"><table id="admTable"></table></div>
+  </div>
+
+  <!-- Hidden containers still needed by buildRevTable() -->
+  <div style="display:none;"><table id="feeInputTable"></table></div>
+  <div style="display:none;" id="revStudentWrap"></div>
+</div>
+
+<!-- ═══════ TAB 4 · RENTAL ══════════════════════════════════ -->
+<div id="tab-rental" class="sec">
+  <div class="sec-t">Rental <span>Working</span></div>
+
+  <!-- Mode toggle -->
+  <div class="toggle-row">
+    <span style="font-size:11px;font-weight:600;color:var(--ink-m);">Rent Mode:</span>
+    <button class="tog-btn on" id="rentModeFormula" onclick="setRentMode('formula')">📐 Formula (auto-escalation)</button>
+    <button class="tog-btn" id="rentModeManual" onclick="setRentMode('manual')">✏️ Manual (enter each year)</button>
+  </div>
+
+  <!-- Formula mode params -->
+  <div id="rentFormulaCard" class="card">
+    <div class="card-hd">Formula Parameters — auto-fills rent table below</div>
+    <div class="form-grid">
+      <div class="fg"><label>Rentable Area (Sq Ft)</label><input id="rentArea" type="number" value="150000"></div>
+      <div class="fg"><label>Base Rent / Sq Ft / Month (₹) — Year 1</label><input id="rentBase" type="number" value="80"></div>
+      <div class="fg"><label>GST on Rent (%)</label><input id="rentGST" type="number" value="18"></div>
+      <div class="fg"><label>Escalation (%)</label><input id="rentEscPct" type="number" value="15" step="0.5"></div>
+      <div class="fg"><label>Escalation Every (Years)</label><input id="rentEscFreq" type="number" value="3" min="1"></div>
+      <div class="fg">
+        <label>Rent Cap / Sq Ft / Month (₹) <span style="font-size:9px;color:var(--ink-m);font-weight:400;">— rent freezes once it hits this</span></label>
+        <input id="rentCapSqFt" type="number" value="105" min="0" step="5" oninput="autoCompute();" placeholder="0 = no cap">
+        <span class="hint">Enter 0 to disable cap</span>
+      </div>
+      <div class="fg" style="align-self:end;">
+        <button class="calc-btn" style="font-size:11px;padding:7px 16px;" onclick="fillDefaultRent()">↺ Recalculate Formula</button>
+      </div>
+    </div>
+    <p style="font-size:10px;color:var(--ink-m);margin-top:4px;">Area × Rent/SqFt × 12 months × (1 + GST%) = Annual Rent. Escalation applies every N years. Rent/SqFt freezes once it reaches the cap.</p>
+  </div>
+
+  <!-- Manual mode params (GST still needed) -->
+  <div id="rentManualCard" class="card" style="display:none;">
+    <div class="card-hd">Manual Mode — Enter Total Annual Rent (₹ Crores) for each year</div>
+    <div class="form-grid" style="max-width:400px;">
+      <div class="fg"><label>GST on Rent (%)</label><input id="rentGSTm" type="number" value="18"><span class="hint">Applied on top of your entered amounts</span></div>
+    </div>
+    <p style="font-size:10px;color:var(--ink-m);">Enter the base annual rent in ₹ Crores. GST will be added automatically to get total payable.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-hd" id="rentInputHd">Year-by-Year Rent Input — Rent/Sq Ft/Month (₹)</div>
+    <div id="rentTableWrap"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">Computed Annual Rent (₹ Crores) — auto</div>
+    <div class="tw"><table id="rentCalcTable"></table></div>
+  </div>
+</div>
+
+<!-- ═══════ TAB 5 · LOAN ════════════════════════════════════ -->
+<div id="tab-loan" class="sec">
+  <div class="sec-t">Loan <span>Working</span></div>
+
+  <!-- TABLE 1: Loan configuration cards -->
+  <div class="card">
+    <div class="card-hd">Table 1 — Loan Configuration
+      <span style="font-size:10px;font-weight:400;color:var(--ink-m);"> · All loans fixed at 10-year tenure · Set start year & repayment start year</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table style="min-width:640px;" id="loanInputTable">
+        <thead>
+          <tr>
+            <th style="text-align:left;min-width:150px;">Loan Name</th>
+            <th>Disbursed in<br>Year #</th>
+            <th>Amount<br>(₹ Cr)</th>
+            <th>Interest<br>Rate (%)</th>
+            <th style="color:var(--ink-m);">Tenure<br>(Yrs)</th>
+            <th>Repayment<br>Starts Year #</th>
+            <th>Annual EMI<br>(₹ Cr/yr)</th>
+            <th>Total Interest<br>(₹ Cr)</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="loanRowsBody"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+      <button class="btn-add" onclick="addLoanRow()">＋ Add Loan</button>
+      <span style="font-size:10px;color:var(--ink-m);">✦ Repayment start year ≥ disbursement year. Gap = moratorium (interest-only). Tenure is freely editable per loan.</span>
+    </div>
+  </div>
+
+  <!-- TABLE 2: Combined year-by-year summary -->
+  <div class="card" id="loanSummaryCard">
+    <div class="card-hd">Table 2 — Combined Debt Service by Year <span class="pill" id="totalLoansPill"></span></div>
+    <div id="loanSummaryLine" style="margin-bottom:12px;"></div>
+    <div class="tw"><table id="loanTable"></table></div>
+  </div>
+
+  <!-- TABLE 3: Per-loan amortization schedules -->
+  <div class="card">
+    <div class="card-hd">Table 3 — Individual Loan Amortization Schedules</div>
+    <div id="loanDetailWrap"></div>
+  </div>
+</div>
+
+<!-- ═══════ TAB 6 · SUMMARY ═════════════════════════════════ -->
+<div id="tab-summary" class="sec">
+  <div class="sec-t">Summary <span>Report</span></div>
+  <div class="g4" id="kpiGrid" style="margin-bottom:16px;"></div>
+  <div class="card">
+    <div class="card-hd">Profit &amp; Loss Statement (₹ Crores)</div>
+    <div class="tw"><table id="plTable"></table></div>
+  </div>
+  <div class="card">
+    <div class="card-hd">Key Ratios by Year</div>
+    <div class="tw"><table id="ratioTable"></table></div>
+  </div>
+</div>
+
+<!-- ═══════ TAB 7 · CF & IRR ════════════════════════════════ -->
+<div id="tab-cashflow" class="sec">
+  <div class="sec-t">Cashflow &amp; <span>IRR</span></div>
+  <div class="irr-row" id="irrBadges"></div>
+  <div class="card">
+    <div class="card-hd">Cashflow Working (₹ Crores)</div>
+    <div class="tw"><table id="cfTable"></table></div>
+  </div>
+  <div class="card">
+    <div class="card-hd">IRR Cashflow Series (₹ Crores) — Year 0 is investment / loan receipt</div>
+    <div class="tw"><table id="irrTable"></table></div>
+  </div>
+</div>
+
+<!-- ═══════ TAB 8 · CHARTS ═══════════════════════════════════ -->
+<div id="tab-charts" class="sec">
+  <div class="sec-t">Board <span>Charts</span></div>
+  <div class="g2">
+    <div class="card"><div class="card-hd">Revenue vs Total Expenses (₹Cr)</div><div class="chart-wrap"><canvas id="cRevExp"></canvas></div></div>
+    <div class="card"><div class="card-hd">Net P&amp;L &amp; Cumulative (₹Cr)</div><div class="chart-wrap"><canvas id="cPL"></canvas></div></div>
+    <div class="card"><div class="card-hd">Student Strength vs Capacity</div><div class="chart-wrap"><canvas id="cStudents"></canvas></div></div>
+    <div class="card"><div class="card-hd">Cumulative Cashflow (₹Cr)</div><div class="chart-wrap"><canvas id="cCF"></canvas></div></div>
+    <div class="card"><div class="card-hd">DSCR by Year (Debt Coverage)</div><div class="chart-wrap"><canvas id="cDSCR"></canvas></div></div>
+    <div class="card"><div class="card-hd">Rent % of Revenue</div><div class="chart-wrap"><canvas id="cRentPct"></canvas></div></div>
+  </div>
+</div>
+
+</div><!-- /padding-top wrapper -->
+
+<script src="/dashboard/chart.umd.js"></script>
+<script src="/dashboard/storage.js"></script>
+<script src="/dashboard/dashboard.js"></script>
+<script src="/dashboard/app.js"></script>
