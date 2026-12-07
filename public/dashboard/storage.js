@@ -105,7 +105,7 @@ function initDb() {
         _db = makeRailsDb();
         window._storageMode = 'cloud';
         window._storageDetail = 'Rails · Postgres (shared)';
-        _setInd('☁️ Cloud sync ready', '#276749');
+        _setInd('☁️ Cloud sync ready', 'var(--ink-m)');
         return _db;
       }
       throw new Error('probe status ' + res.status);
@@ -115,7 +115,7 @@ function initDb() {
     _db = makeLocalDb();
     window._storageMode = 'local';
     window._storageDetail = 'Local (device) — server unreachable';
-    _setInd('💾 Local storage (offline)', '#276749');
+    _setInd('💾 Local storage (offline)', 'var(--ink-m)');
     return _db;
   })();
   return _dbInitPromise;

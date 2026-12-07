@@ -162,9 +162,10 @@ function showTab(name) {
 
 /* ── Theme ──────────────────────────────────────────────────── */
 function toggleTheme(){
-  const r=document.documentElement, b=document.querySelector('.btn-sm');
-  if(r.getAttribute('data-theme')==='dark'){r.removeAttribute('data-theme');}
-  else{r.setAttribute('data-theme','dark');}
+  const r=document.documentElement;
+  const dark=r.getAttribute('data-theme')==='dark'||
+    (!r.hasAttribute('data-theme')&&window.matchMedia('(prefers-color-scheme:dark)').matches);
+  r.setAttribute('data-theme',dark?'light':'dark');
   setTimeout(compute,50);
 }
 
@@ -172,7 +173,7 @@ function toggleTheme(){
 function syncHeader(){
   const name=document.getElementById('schoolName').value||'School';
   const yrs=document.getElementById('projYrs').value||30;
-  document.getElementById('hdrTitle').textContent=name.toUpperCase()+' — PROJECTION';
+  document.getElementById('hdrTitle').textContent=name+' — Projection';
   document.getElementById('hdrSub').textContent=`Malpani Group — ${yrs}-Year Financial Model`;
   const ic=+(document.getElementById('interiorCost').value||0);
   const dep=+(document.getElementById('deposit').value||0);
@@ -564,7 +565,7 @@ function buildStaffRow(N){
 /* ── Revenue grade-group sub-tabs ─────────────────────────── */
 const REV_GROUPS = [
   { id:'rg0', label:'PreKG – SRKG',  grades:[0,1,2],       color:'#1565c0' },
-  { id:'rg1', label:'Grade 1 – 6',   grades:[3,4,5,6,7,8], color:'#2e7d32' },
+  { id:'rg1', label:'Grade 1 – 6',   grades:[3,4,5,6,7,8], color:'#1b6b47' },
   { id:'rg2', label:'Grade 7 – 10',  grades:[9,10,11,12],  color:'#6a1b9a' },
   { id:'rg3', label:'Grade 11 – 12', grades:[13,14],        color:'#c62828' },
 ];
@@ -637,12 +638,12 @@ function buildRevGroupContent(N){
       const ov = !locked && gStudents[gi][y]>cap;
       let cs='width:46px;';
       if(locked) cs+='background:rgba(0,0,0,.07);color:var(--ink-m);cursor:not-allowed;';
-      else if(ov) cs+='background:rgba(231,29,34,.2);border:1px solid var(--red);';
+      else if(ov) cs+='background:rgba(168,50,42,.15);border:1px solid var(--neg);';
       html += `<td><input class="cell-in" id="gs_${gi}_${y}" type="number" min="0" max="${cap>0?cap:0}"
         value="${locked?0:gStudents[gi][y]}" ${locked?'disabled':''} style="${cs}"
         onchange="const _c=gradeCapacity[${gi}];if(_c===0){this.value=0;return;}
           gStudents[${gi}][${y}]=Math.min(_c,Math.max(0,+this.value));this.value=gStudents[${gi}][${y}];
-          this.style.background=gStudents[${gi}][${y}]>=_c?'rgba(255,230,180,.5)':'';autoCompute();"></td>`;
+          this.style.background=gStudents[${gi}][${y}]>=_c?'rgba(224,162,82,.22)':'';autoCompute();"></td>`;
     }
     const rowTot = gStudents[gi].slice(0,N).reduce((a,b)=>a+b,0);
     html += `<td style="font-weight:600;">${fmtI(rowTot)}</td></tr>`;
@@ -724,9 +725,9 @@ function buildRevTable(N){
         const overCap = !locked && gStudents[gi][y] > cap;
         let cellStyle='width:46px;';
         if(locked){ cellStyle+='background:rgba(0,0,0,.07);color:var(--ink-m);cursor:not-allowed;'; }
-        else if(overCap){ cellStyle+='background:rgba(231,29,34,.2);border:1px solid var(--red);'; }
+        else if(overCap){ cellStyle+='background:rgba(168,50,42,.15);border:1px solid var(--neg);'; }
         const dispVal = locked ? 0 : gStudents[gi][y];
-      h+=`<td><input class="cell-in" style="${cellStyle}" id="gs_${gi}_${y}" type="number" min="0" max="${cap>0?cap:0}" value="${dispVal}" ${locked?'disabled title="Max capacity is 0 — increase capacity to enter students"':''} onchange="const _cap=gradeCapacity[${gi}];if(_cap===0){this.value=0;return;}gStudents[${gi}][${y}]=Math.min(_cap,Math.max(0,+this.value));this.value=gStudents[${gi}][${y}];this.style.background=gStudents[${gi}][${y}]>=_cap?'rgba(255,230,180,.5)':'';autoCompute();" title="${locked?'Max capacity is 0':'Max: '+cap}"></td>`;
+      h+=`<td><input class="cell-in" style="${cellStyle}" id="gs_${gi}_${y}" type="number" min="0" max="${cap>0?cap:0}" value="${dispVal}" ${locked?'disabled title="Max capacity is 0 — increase capacity to enter students"':''} onchange="const _cap=gradeCapacity[${gi}];if(_cap===0){this.value=0;return;}gStudents[${gi}][${y}]=Math.min(_cap,Math.max(0,+this.value));this.value=gStudents[${gi}][${y}];this.style.background=gStudents[${gi}][${y}]>=_cap?'rgba(224,162,82,.22)':'';autoCompute();" title="${locked?'Max capacity is 0':'Max: '+cap}"></td>`;
       }
       const rowTot=gStudents[gi].slice(0,N).reduce((a,b)=>a+b,0);
       h+=`<td id="gstot_${gi}" style="font-weight:600;">${fmtI(rowTot)}</td></tr>`;
@@ -782,7 +783,7 @@ function enforceCapacity(gi){
         gStudents[gi][y]=cap;
         el.value=cap;
       }
-      el.style.background=gStudents[gi][y]>=cap?'rgba(255,230,180,.5)':'';
+      el.style.background=gStudents[gi][y]>=cap?'rgba(224,162,82,.22)':'';
     }
   }
 }
@@ -1038,7 +1039,7 @@ function compute(){
     if(ut){
       const pct=utilPct[y];
       ut.textContent=pct.toFixed(1)+'%';
-      ut.style.color = pct>=95 ? 'var(--red)' : pct>=75 ? 'var(--saffron)' : 'var(--ink-m)';
+      ut.style.color = pct>=95 ? 'var(--neg)' : pct>=75 ? 'var(--saffron)' : 'var(--ink-m)';
       ut.style.fontWeight = pct>=95 ? '700' : '';
     }
   }
@@ -1085,9 +1086,9 @@ function compute(){
       <td>${totalNewAdm.slice(0,N).reduce((a,b)=>a+b,0)}</td>
     </tr>`;
     aHtml+=`<tr style="background:#e8f5e9;">
-      <td style="font-weight:600;color:#2e7d32;">Admission Revenue (₹Cr)</td>
-      ${totalAdmRev.slice(0,N).map(v=>`<td style="color:#2e7d32;">${v.toFixed(2)}</td>`).join('')}
-      <td style="font-weight:600;color:#2e7d32;">${totalAdmRev.reduce((a,b)=>a+b,0).toFixed(2)}</td>
+      <td style="font-weight:600;color:#1b6b47;">Admission Revenue (₹Cr)</td>
+      ${totalAdmRev.slice(0,N).map(v=>`<td style="color:#1b6b47;">${v.toFixed(2)}</td>`).join('')}
+      <td style="font-weight:600;color:#1b6b47;">${totalAdmRev.reduce((a,b)=>a+b,0).toFixed(2)}</td>
     </tr>`;
     admEl.innerHTML=aHtml+'</tbody>';
   }
@@ -1117,7 +1118,7 @@ function compute(){
      <span class="pill" style="background:var(--red);color:#fff;">Total Debt Outflow: ₹${(totInt+totPrin).toFixed(2)} Cr</span>`;
 
   // Table 2: Combined year-by-year — one column per loan (Int+Prin) + combined totals
-  const LOAN_COLORS=['#1565c0','#6a1b9a','#00695c','#e65100','#558b2f','#4527a0','#c62828','#2e7d32'];
+  const LOAN_COLORS=['#1565c0','#6a1b9a','#00695c','#e65100','#558b2f','#4527a0','#c62828','#1b6b47'];
   let lHtml=`<thead><tr>
     <th rowspan="2" style="text-align:left;">Year</th>
     ${loanDetails.map((ld,i)=>`<th colspan="2" style="background:${LOAN_COLORS[i%LOAN_COLORS.length]};color:#fff;font-size:10px;">${ld.lr.name.length>16?ld.lr.name.slice(0,14)+'…':ld.lr.name}<br><span style="font-weight:400;font-size:9px;">Disb Y${ld.lr.takenYr} · Repay Y${ld.lr.repayStartYr||ld.lr.takenYr}</span></th>`).join('')}
@@ -1197,8 +1198,8 @@ function compute(){
     schedule.forEach(s=>{
       if(s.y<activeStart || s.y>=repayEnd || s.y>=N) return;
       let status,rowStyle='';
-      if(s.inMoratorium){status=`<span style="color:var(--saffron);font-weight:600;">Moratorium</span>`;rowStyle='background:#fff8e1;';}
-      else if(s.inRepay){status='<span style="color:#2e7d32;font-weight:600;">Repaying</span>';}
+      if(s.inMoratorium){status=`<span style="color:var(--saffron);font-weight:600;">Moratorium</span>`;rowStyle='background:rgba(224,162,82,.12);';}
+      else if(s.inRepay){status='<span style="color:#1b6b47;font-weight:600;">Repaying</span>';}
       else{return;} // skip closed rows
       const emiPaid=s.inMoratorium?s.int:(s.inRepay?s.int+s.prin:0);
       dHtml+=`<tr style="${rowStyle}">
@@ -1308,10 +1309,10 @@ function compute(){
   const dk=document.documentElement.getAttribute('data-theme')==='dark'||
     (!document.documentElement.hasAttribute('data-theme')&&window.matchMedia('(prefers-color-scheme:dark)').matches);
   const gc=dk?'rgba(255,255,255,.07)':'rgba(0,0,0,.06)';
-  const tc=dk?'#aaa':'#5c5c5c';
+  const tc=dk?'#a1a1aa':'#52525b';
   const co={
     responsive:true,maintainAspectRatio:true,aspectRatio:1.6,
-    plugins:{legend:{labels:{color:tc,font:{family:"'Inter Tight',Arial",size:10}}}},
+    plugins:{legend:{labels:{color:tc,font:{family:"system-ui,-apple-system,'Segoe UI',sans-serif",size:11}}}},
     scales:{
       x:{ticks:{color:tc,font:{size:9},maxTicksLimit:10},grid:{color:gc}},
       y:{ticks:{color:tc,font:{size:9}},grid:{color:gc}}
@@ -1320,32 +1321,32 @@ function compute(){
   const mk=(id,cfg)=>{if(charts[id])charts[id].destroy();const c=document.getElementById(id);if(c)charts[id]=new Chart(c,cfg);};
 
   mk('cRevExp',{type:'bar',data:{labels:yrs,datasets:[
-    {label:'Revenue',data:totalRev.map(v=>+v.toFixed(2)),backgroundColor:'#e71d22'},
-    {label:'Expenses',data:totalExp.map(v=>+v.toFixed(2)),backgroundColor:'rgba(231,29,34,.35)'},
-    {label:'Rent',data:totalRent,backgroundColor:'#2e2e2e'},
+    {label:'Revenue',data:totalRev.map(v=>+v.toFixed(2)),backgroundColor:'#1b6b47'},
+    {label:'Expenses',data:totalExp.map(v=>+v.toFixed(2)),backgroundColor:'rgba(27,107,71,.3)'},
+    {label:'Rent',data:totalRent,backgroundColor:'#71717a'},
   ]},options:co});
 
   mk('cPL',{type:'line',data:{labels:yrs,datasets:[
-    {label:'Net P&L',data:netPL,borderColor:'#e71d22',backgroundColor:'rgba(231,29,34,.1)',fill:true,tension:.3},
+    {label:'Net P&L',data:netPL,borderColor:'#1b6b47',backgroundColor:'rgba(27,107,71,.1)',fill:true,tension:.3},
     {label:'Cumulative P&L',data:cumPL,borderColor:'#ea7903',backgroundColor:'transparent',borderDash:[5,3],tension:.3},
   ]},options:co});
 
   mk('cStudents',{type:'bar',data:{labels:yrs,datasets:[
-    {label:'Students',data:totalStudents,backgroundColor:'#e71d22'},
-    {label:'Capacity',data:Array(N).fill(cap),type:'line',borderColor:'#2e2e2e',backgroundColor:'transparent',borderDash:[4,3]},
+    {label:'Students',data:totalStudents,backgroundColor:'#1b6b47'},
+    {label:'Capacity',data:Array(N).fill(cap),type:'line',borderColor:'#71717a',backgroundColor:'transparent',borderDash:[4,3]},
   ]},options:co});
 
   mk('cCF',{type:'bar',data:{labels:yrs,datasets:[
-    {label:'Cum CF (W/o Loan)',data:cumCfWo,backgroundColor:cumCfWo.map(v=>v<0?'#fc6a6e':'#e71d22')},
+    {label:'Cum CF (W/o Loan)',data:cumCfWo,backgroundColor:cumCfWo.map(v=>v<0?'#e2867d':'#1b6b47')},
   ]},options:co});
 
   mk('cDSCR',{type:'line',data:{labels:yrs,datasets:[
-    {label:'DSCR',data:dscr,borderColor:'#e71d22',backgroundColor:'rgba(231,29,34,.1)',fill:true,tension:.3,spanGaps:true},
+    {label:'DSCR',data:dscr,borderColor:'#1b6b47',backgroundColor:'rgba(27,107,71,.1)',fill:true,tension:.3,spanGaps:true},
     {label:'1.0x Min',data:Array(N).fill(1),borderColor:'#737372',borderDash:[4,3],backgroundColor:'transparent'},
   ]},options:co});
 
   mk('cRentPct',{type:'line',data:{labels:yrs,datasets:[
-    {label:'Rent % Revenue',data:rentPct.map(v=>v!==null?+(v*100).toFixed(1):null),borderColor:'#e71d22',backgroundColor:'rgba(231,29,34,.1)',fill:true,tension:.3,spanGaps:true},
+    {label:'Rent % Revenue',data:rentPct.map(v=>v!==null?+(v*100).toFixed(1):null),borderColor:'#1b6b47',backgroundColor:'rgba(27,107,71,.1)',fill:true,tension:.3,spanGaps:true},
   ]},options:{...co,scales:{...co.scales,y:{...co.scales.y,ticks:{...co.scales.y.ticks,callback:v=>v+'%'}}}}});
 }
 

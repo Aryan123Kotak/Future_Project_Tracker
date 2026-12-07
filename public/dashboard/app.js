@@ -157,7 +157,7 @@ function showRenameModal(pid, current){
   }
   modal.innerHTML = `
     <div style="background:var(--surf);border-radius:var(--rc);padding:24px 28px;min-width:300px;max-width:420px;box-shadow:0 8px 40px rgba(0,0,0,.3);">
-      <div style="font-family:var(--ffc);font-size:20px;color:var(--red);margin-bottom:14px;">RENAME PROJECT</div>
+      <div style="font-size:17px;font-weight:650;color:var(--ink);margin-bottom:14px;">Rename project</div>
       <input id="_renameInp" type="text" value="${current}"
         style="width:100%;padding:9px 12px;border:1.5px solid var(--red);border-radius:var(--rp);font-family:var(--ff);font-size:13px;background:var(--surf);color:var(--ink-b);outline:none;margin-bottom:14px;"
         onkeydown="if(event.key==='Enter') confirmRename('${pid}'); if(event.key==='Escape') closeRenameModal();">
@@ -248,7 +248,7 @@ function renderProjectsGrid(){
     const ts = p.ts ? new Date(p.ts).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : 'Not saved';
     return `<div style="border:2px solid ${isActive?'var(--red)':'var(--line)'};border-radius:var(--rc);padding:18px 20px;background:${isActive?'var(--red-lt)':'var(--surf)'};position:relative;">
       ${isActive ? '<span style="position:absolute;top:10px;right:12px;font-size:9px;font-weight:700;background:var(--red);color:#fff;padding:2px 8px;border-radius:var(--rf);">ACTIVE</span>' : ''}
-      <div style="font-family:var(--ffc);font-size:20px;letter-spacing:.04em;color:${isActive?'var(--red)':'var(--ink)'};margin-bottom:4px;">${p.name||id}</div>
+      <div style="font-size:16px;font-weight:650;color:${isActive?'var(--red)':'var(--ink)'};margin-bottom:4px;">${p.name||id}</div>
       <div style="font-size:10px;color:var(--ink-m);margin-bottom:12px;">Last saved: ${ts}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="calc-btn" style="font-size:11px;padding:7px 16px;" onclick="openProject('${id}')">${isActive?'✏ Edit Project':'📂 Open Project'}</button>
@@ -328,7 +328,7 @@ function collectInputState(){
 
 function setSaveIndicator(msg, color){
   const el = document.getElementById('_save_indicator');
-  if(el){ el.textContent=msg; el.style.color=color||'#276749'; }
+  if(el){ el.textContent=msg; el.style.color=color||'var(--ink-m)'; }
 }
 
 function applyState(s){
@@ -394,7 +394,7 @@ async function saveState(silent){
       await saveProjectIndex();
       const t = new Date(state.ts).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
       const pname = _projects[pid]?.name || pid;
-      setSaveIndicator('✅ Saved "'+pname+'" at '+t+' ('+sizeKB+'KB)','#276749');
+      setSaveIndicator('✅ Saved "'+pname+'" at '+t+' ('+sizeKB+'KB)','var(--ink-m)');
       if(!silent) showToast('✅ Data saved permanently');
       return;
     } catch(e){
@@ -446,7 +446,7 @@ async function loadState(){
         if(ok){
           const t = new Date(meta.ts).toLocaleString('en-IN');
           const pname = meta.projectName || _projects[pid]?.name || pid;
-          setSaveIndicator('✅ "'+pname+'" loaded (saved '+t+')','#276749');
+          setSaveIndicator('✅ "'+pname+'" loaded (saved '+t+')','var(--ink-m)');
           return true;
         }
       }
@@ -475,7 +475,7 @@ async function loadState(){
         const ok = applyState(s);
         if(ok){
           const t = new Date(meta.ts).toLocaleString('en-IN');
-          setSaveIndicator('✅ Migrated legacy data (saved '+t+')','#276749');
+          setSaveIndicator('✅ Migrated legacy data (saved '+t+')','var(--ink-m)');
           // Migrate by saving under new path
           await saveState(true);
           return true;
@@ -564,7 +564,7 @@ async function downloadWord(){
   const sections=[];
   document.querySelectorAll('.sec').forEach(pane=>{
     const label=pane.id.replace('tab-','').replace(/-/g,' ').toUpperCase();
-    sections.push(`<h2 style="color:#e71d22;font-family:Arial;page-break-before:always">${label}</h2>`);
+    sections.push(`<h2 style="color:#12503b;font-family:Arial;page-break-before:always">${label}</h2>`);
     pane.querySelectorAll('table').forEach(tbl=>{
       // Clone and strip inputs — replace with their values as plain text
       const clone=tbl.cloneNode(true);
@@ -582,7 +582,7 @@ async function downloadWord(){
   wasHidden.forEach(t=>t.classList.remove('on'));
   activeExpHead=origHead; buildExpHeadContent(N,allAutoMap);
 
-  const html=`<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>body{font-family:Arial,sans-serif;font-size:9pt;}table{border-collapse:collapse;width:100%;margin-bottom:10pt;}td,th{border:1px solid #bbb;padding:3pt 4pt;font-size:7.5pt;}th{background:#c0392b;color:#fff;font-weight:bold;}h2{font-size:13pt;color:#c0392b;margin:14pt 0 5pt;}.tr-tot td{font-weight:bold;background:#f0f0f0;}</style></head><body><h1 style='font-size:16pt;color:#c0392b;font-family:Arial;'>SCHOOL PROJECTION DASHBOARD</h1><p style='color:#888;font-size:8pt;'>Generated: ${new Date().toLocaleString('en-IN')}</p><hr>${sections.join('')}</body></html>`;
+  const html=`<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>body{font-family:Arial,sans-serif;font-size:9pt;}table{border-collapse:collapse;width:100%;margin-bottom:10pt;}td,th{border:1px solid #bbb;padding:3pt 4pt;font-size:7.5pt;}th{background:#12503b;color:#fff;font-weight:bold;}h2{font-size:13pt;color:#12503b;margin:14pt 0 5pt;}.tr-tot td{font-weight:bold;background:#f0f0f0;}</style></head><body><h1 style='font-size:16pt;color:#12503b;font-family:Arial;'>SCHOOL PROJECTION DASHBOARD</h1><p style='color:#888;font-size:8pt;'>Generated: ${new Date().toLocaleString('en-IN')}</p><hr>${sections.join('')}</body></html>`;
 
   // Trigger a real .doc download via a Blob (works on any static host).
   try{
