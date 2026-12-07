@@ -3,7 +3,7 @@
 #   GET    /db/<path>   -> { exists, data }
 #   PUT    /db/<path>   -> stores the posted JSON object
 #   DELETE /db/<path>   -> removes it
-# All actions require authentication. CSRF is enforced; the client sends
+# No authentication. CSRF is enforced; the client sends
 # the token in the X-CSRF-Token header (see layout + storage.js).
 class DocumentsController < ApplicationController
   def show

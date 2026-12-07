@@ -1,6 +1,5 @@
 class DashboardController < ApplicationController
-  # The projection dashboard single-page app. Auth is enforced by the
-  # Authentication concern included in ApplicationController.
+  # The projection dashboard single-page app. Open to anyone; no login.
   def show
   end
 end
