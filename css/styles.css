@@ -1,0 +1,231 @@
+/* ============================================================
+   School Projection Dashboard — styles (extracted verbatim)
+   ============================================================ */
+
+/* base reset (was inline in <head>) */
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+
+/* ── Malpani Group Design System ─────────────────────────── */
+:root {
+  --red:#e71d22; --red-dk:#dc0713; --red-lt:#fbdedf; --saffron:#ea7903;
+  --ink:#000; --ink-b:#2e2e2e; --ink-m:#5c5c5c;
+  --surf:#fff; --surf-s:#f2f2f2; --line:#d8d8d8; --on-red:#fff;
+  --shad:0 3px 16px rgba(0,0,0,.08);
+  --ff:"Inter Tight","Inter",Arial,sans-serif;
+  --ffc:"Bebas Neue","Oswald","Arial Narrow",sans-serif;
+  --rc:14px; --rp:8px; --rf:9999px;
+  color-scheme:light;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --ink:#f0f0f0;--ink-b:#d4d4d4;--ink-m:#909090;
+  --surf:#111;--surf-s:#1a1a1a;--line:#2a2a2a;--shad:0 3px 16px rgba(0,0,0,.4);
+  color-scheme:dark;
+}}
+:root[data-theme=dark]{
+  --ink:#f0f0f0;--ink-b:#d4d4d4;--ink-m:#909090;
+  --surf:#111;--surf-s:#1a1a1a;--line:#2a2a2a;--shad:0 3px 16px rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;}
+body{
+  font-family:var(--ff);background:var(--surf);color:var(--ink-b);font-size:13px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 40px;
+}
+
+/* Header */
+.hdr{
+  background:var(--red);
+  margin-left:calc(-1*max(16px,env(safe-area-inset-left,0px)));
+  margin-right:calc(-1*max(16px,env(safe-area-inset-right,0px)));
+  padding:16px max(22px,env(safe-area-inset-left,0px));
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.hdr h1{font-family:var(--ffc);font-size:26px;letter-spacing:.05em;color:var(--on-red);line-height:1;}
+.hdr-sub{font-size:11px;color:rgba(255,255,255,.7);margin-top:2px;}
+.hdr-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.btn-sm{
+  background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);
+  color:var(--on-red);padding:5px 13px;border-radius:var(--rp);
+  font-family:var(--ff);font-size:11px;font-weight:600;cursor:pointer;letter-spacing:.04em;
+}
+.btn-sm:hover{background:rgba(255,255,255,.3);}
+.btn-calc{
+  background:var(--surf);color:var(--red);border:none;padding:7px 20px;
+  border-radius:var(--rf);font-family:var(--ff);font-size:12px;font-weight:700;
+  cursor:pointer;letter-spacing:.05em;text-transform:uppercase;
+}
+.btn-calc:hover{background:var(--red-lt);}
+
+/* Tab bar */
+.tabbar{
+  display:flex;border-bottom:2px solid var(--line);margin-bottom:20px;
+  overflow-x:auto;white-space:nowrap;scrollbar-width:none;
+}
+.tabbar::-webkit-scrollbar{display:none;}
+.tab{
+  padding:10px 16px;font-size:12px;font-weight:600;cursor:pointer;color:var(--ink-m);
+  background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-2px;
+  transition:color .15s,border-color .15s;font-family:var(--ff);letter-spacing:.02em;
+}
+.tab:hover{color:var(--red);}
+.tab.on{color:var(--red);border-bottom-color:var(--red);}
+
+/* Sections */
+.sec{display:none;}.sec.on{display:block;}
+
+/* Expense sub-tabs */
+.exp-stab{
+  padding:9px 15px;font-size:11px;font-weight:600;cursor:pointer;color:var(--ink-m);
+  background:none;border:none;border-bottom:3px solid transparent;margin-bottom:-2px;
+  font-family:var(--ff);letter-spacing:.02em;white-space:nowrap;transition:color .15s,border-color .15s;
+}
+.exp-stab:hover{color:var(--red);}
+.exp-stab.on{color:var(--red);border-bottom-color:var(--red);background:var(--surf);}
+/* Expense ledger block */
+.exp-led-block{margin-bottom:20px;border:1px solid var(--line);border-radius:var(--rp);overflow:hidden;}
+.exp-led-hd{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:8px 14px;font-size:11px;font-weight:700;
+}
+.exp-led-hd .led-name{font-size:12px;font-weight:700;}
+.exp-led-hd .auto-pill{font-size:9px;background:var(--surf-s);border:1px solid var(--line);border-radius:3px;padding:1px 5px;color:var(--ink-m);}
+.exp-led-body{overflow-x:auto;}
+
+/* Cards */
+.card{
+  background:var(--surf);border:1px solid var(--line);border-radius:var(--rc);
+  padding:18px 20px;box-shadow:var(--shad);margin-bottom:16px;
+}
+.card-hd{
+  font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--ink-m);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--line);
+}
+
+/* Section title */
+.sec-t{
+  font-family:var(--ffc);font-size:18px;letter-spacing:.05em;color:var(--ink);
+  margin:20px 0 10px;text-transform:uppercase;
+}
+.sec-t span{color:var(--red);}
+
+/* Grid layouts */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+@media(max-width:680px){.g2,.g3,.g4{grid-template-columns:1fr;}}
+@media(min-width:681px) and (max-width:960px){.g3,.g4{grid-template-columns:1fr 1fr;}}
+
+/* Form controls */
+.fg{display:flex;flex-direction:column;gap:3px;margin-bottom:10px;}
+.fg label{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-m);}
+.fg input,.fg select{
+  padding:7px 10px;border:1.5px solid var(--line);border-radius:var(--rp);
+  font-family:var(--ff);font-size:12px;background:var(--surf);color:var(--ink-b);
+  outline:none;font-variant-numeric:tabular-nums;transition:border-color .15s;
+}
+.fg input:focus,.fg select:focus{border-color:var(--red);}
+.hint{font-size:9px;color:var(--ink-m);}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr;}}
+.form-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 12px;}
+@media(max-width:700px){.form-grid-3{grid-template-columns:1fr 1fr;}}
+
+/* KPI tiles */
+.kpi{
+  background:var(--red);color:var(--on-red);border-radius:var(--rc);
+  padding:16px 18px;display:flex;flex-direction:column;gap:3px;box-shadow:var(--shad);
+}
+.kpi.soft{background:var(--surf-s);color:var(--ink);}
+.kpi-l{font-size:9px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;opacity:.75;}
+.kpi-v{font-family:var(--ffc);font-size:32px;line-height:1;letter-spacing:.02em;}
+.kpi.soft .kpi-v{color:var(--red);}
+.kpi-s{font-size:10px;opacity:.7;}
+
+/* IRR row */
+.irr-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
+.irr-b{
+  flex:1;min-width:140px;border-radius:var(--rc);padding:14px 16px;text-align:center;
+}
+.irr-b.red{background:var(--red);color:var(--on-red);}
+.irr-b.soft{background:var(--surf-s);}
+.irr-b .v{font-family:var(--ffc);font-size:40px;line-height:1;}
+.irr-b.red .v{color:var(--on-red);}
+.irr-b.soft .v{color:var(--red);}
+.irr-b .l{font-size:10px;font-weight:600;letter-spacing:.04em;opacity:.8;margin-top:3px;}
+
+/* Tables */
+.tw{overflow-x:auto;border-radius:var(--rc);border:1px solid var(--line);}
+table{border-collapse:collapse;width:100%;min-width:500px;}
+th{
+  background:var(--red);color:var(--on-red);padding:8px 10px;
+  font-size:10px;font-weight:700;letter-spacing:.05em;text-align:right;white-space:nowrap;
+  position:sticky;top:0;z-index:2;
+}
+th:first-child{text-align:left;position:sticky;left:0;z-index:3;}
+td{
+  padding:7px 10px;border-top:1px solid var(--line);font-size:11px;text-align:right;
+  color:var(--ink-b);font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+td:first-child{text-align:left;font-weight:500;color:var(--ink);position:sticky;left:0;background:var(--surf);z-index:1;}
+tr:nth-child(even) td{background:var(--surf-s);}
+tr:nth-child(even) td:first-child{background:var(--surf-s);}
+tr.tr-tot td{font-weight:700;color:#1a1a1a!important;background:#fce8e8!important;}
+tr.tr-ebid td{font-weight:700;color:var(--red-dk);}
+tr.tr-neg td{color:#dc0713;}
+tr.tr-h td{background:var(--surf-s);font-weight:700;color:var(--ink-m);font-size:10px;text-transform:uppercase;letter-spacing:.04em;}
+
+/* Editable cell tables */
+td input.cell-in{
+  width:72px;padding:3px 5px;border:1px solid var(--line);border-radius:4px;
+  font-family:var(--ff);font-size:11px;background:var(--surf);color:var(--ink-b);
+  font-variant-numeric:tabular-nums;text-align:right;
+}
+td input.cell-in:focus{border-color:var(--red);outline:none;}
+
+/* Chart */
+.chart-wrap{position:relative;width:100%;}
+canvas{display:block;width:100%!important;}
+
+/* Calc button (large) */
+.calc-btn{
+  background:var(--red);color:var(--on-red);border:none;padding:10px 24px;
+  border-radius:var(--rf);font-family:var(--ff);font-size:12px;font-weight:700;
+  cursor:pointer;letter-spacing:.06em;text-transform:uppercase;transition:background .15s;
+}
+.calc-btn:hover{background:var(--red-dk);}
+
+/* Info label pill */
+.pill{
+  display:inline-block;background:var(--red-lt);color:var(--red-dk);
+  padding:2px 8px;border-radius:var(--rf);font-size:10px;font-weight:600;
+}
+
+/* Add-row button */
+.btn-add{
+  background:none;border:1.5px dashed var(--line);color:var(--ink-m);
+  padding:6px 14px;border-radius:var(--rp);font-family:var(--ff);font-size:11px;
+  font-weight:600;cursor:pointer;letter-spacing:.03em;transition:border-color .15s,color .15s;
+}
+.btn-add:hover{border-color:var(--red);color:var(--red);}
+.btn-del{
+  background:none;border:none;color:var(--ink-m);cursor:pointer;padding:0 4px;
+  font-size:14px;line-height:1;transition:color .15s;
+}
+.btn-del:hover{color:var(--red-dk);}
+
+/* Rental mode toggle */
+.toggle-row{display:flex;gap:8px;margin-bottom:12px;align-items:center;}
+.tog-btn{
+  padding:6px 16px;border-radius:var(--rf);font-family:var(--ff);font-size:11px;
+  font-weight:600;cursor:pointer;border:1.5px solid var(--line);
+  background:var(--surf-s);color:var(--ink-m);transition:all .15s;
+}
+.tog-btn.on{background:var(--red);color:var(--on-red);border-color:var(--red);}
+
+/* Revenue fee editable highlight */
+td input.cell-in.fee-in{background:rgba(234,121,3,.08);border-color:rgba(234,121,3,.4);}
+td input.cell-in.fee-in:focus{border-color:var(--saffron);}
+td input.cell-in.rent-manual{background:rgba(231,29,34,.06);border-color:rgba(231,29,34,.3);}
+td input.cell-in.rent-manual:focus{border-color:var(--red);}
