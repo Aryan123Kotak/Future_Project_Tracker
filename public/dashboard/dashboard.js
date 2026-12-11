@@ -126,6 +126,11 @@ let gStudents = makeDefaultStudents();
 // Fees per grade per year — null = use formula (DEFAULT_FEES_YR1 × hike^floor(y/freq)), number = override
 let gFees = GRADES.map(()=>Array(MAX_YRS).fill(null));
 
+// Year-1 fee per grade — single source of truth for the "Year 1 Fee" inputs.
+// null/'' = blank (treated as 0 by compute); a number = the entered fee.
+// The default project starts from the Excel defaults; a brand-new project is blank.
+let gFee1 = DEFAULT_FEES_YR1.slice();
+
 // Staff ramp based on total students (sum across all grades per year)
 const _totalRamp = Array.from({length:MAX_YRS},(_,y)=>
   DEFAULT_STUDENTS.reduce((a,gr)=>a+(y<gr.length?gr[y]:gr[gr.length-1]),0)
@@ -605,15 +610,17 @@ function buildRevGroupContent(N){
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:12px;">`;
   grp.grades.forEach(gi=>{
-    const feeVal = +(document.getElementById('fy1_'+gi)?.value || DEFAULT_FEES_YR1[gi]);
+    const raw = gFee1[gi];
+    const blank = (raw==null||raw==='');
+    const feeVal = blank ? 0 : +raw;
     const y2fee = Math.round(feeVal*(1+feeHike)**(Math.floor(1/feeFreq)));
     html += `<div data-feecardgi="${gi}" style="background:var(--surf-s);border:1.5px solid ${grp.color}30;border-radius:var(--rp);padding:10px 14px;min-width:160px;">
       <div style="font-size:10px;font-weight:700;color:${grp.color};margin-bottom:4px;">${GRADES[gi]}</div>
       <div style="display:flex;align-items:center;gap:5px;">
         <span style="font-size:12px;font-weight:600;">₹</span>
-        <input class="cell-in" id="fy1_${gi}" type="number" min="0" value="${feeVal}"
+        <input class="cell-in" id="fy1_${gi}" type="number" min="0" placeholder="e.g. ${DEFAULT_FEES_YR1[gi]}" value="${blank?'':raw}"
           style="width:100px;font-size:14px;font-weight:700;text-align:right;border-color:${grp.color}60;"
-          oninput="autoCompute();updateY2Preview(${gi});">
+          oninput="gFee1[${gi}]=this.value===''?null:+this.value;autoCompute();updateY2Preview(${gi});">
       </div>
       <div id="y2prev_${gi}" style="font-size:9px;color:var(--ink-m);margin-top:3px;">Y2: ₹${fmtI(y2fee)}</div>
     </div>`;
@@ -661,7 +668,7 @@ function buildRevGroupContent(N){
 function updateY2Preview(gi){
   const feeHike=+(document.getElementById('feeHikeRev')?.value||15)/100;
   const feeFreq=+(document.getElementById('feeFreqRev')?.value||2);
-  const v=+(document.getElementById('fy1_'+gi)?.value||0);
+  const v=(gFee1[gi]==null||gFee1[gi]==='')?0:+gFee1[gi];
   const el=document.getElementById('y2prev_'+gi);
   if(el) el.textContent='Y2: ₹'+fmtI(Math.round(v*(1+feeHike)**(Math.floor(1/feeFreq))));
 }
@@ -697,8 +704,8 @@ function buildRevTable(N){
       </tr></thead><tbody>`;
     GRADES.forEach((g,gi)=>{
       h+=`<tr><td style="font-weight:600;">${g}</td>`;
-      // Year 1 — editable input
-      h+=`<td style="background:rgba(234,121,3,.10);"><input class="cell-in" style="width:76px;text-align:right;" id="fy1_${gi}" type="number" min="0" value="${DEFAULT_FEES_YR1[gi]}" oninput="autoCompute();"></td>`;
+      // Year 1 — editable input (blank = 0; placeholder shows the typical value)
+      h+=`<td style="background:rgba(234,121,3,.10);"><input class="cell-in" style="width:76px;text-align:right;" id="fy1_${gi}" type="number" min="0" placeholder="e.g. ${DEFAULT_FEES_YR1[gi]}" value="${gFee1[gi]==null||gFee1[gi]===''?'':gFee1[gi]}" oninput="gFee1[${gi}]=this.value===''?null:+this.value;autoCompute();"></td>`;
       // Years 2–N — computed display
       for(let y=1;y<N;y++) h+=`<td id="fd_${gi}_${y}" style="color:var(--ink-m);font-size:11px;text-align:right;">—</td>`;
       h+=`</tr>`;
@@ -748,6 +755,7 @@ function buildRevTable(N){
 }
 
 function resetFees(){
+  gFee1 = DEFAULT_FEES_YR1.slice();
   GRADES.forEach((_,gi)=>{
     const el=document.getElementById(`fy1_${gi}`);
     if(el) el.value=DEFAULT_FEES_YR1[gi];
@@ -864,26 +872,33 @@ function compute(){
   const N=parseInt(document.getElementById('projYrs').value)||30;
 
   // — Overview inputs —
-  const cap      = +(document.getElementById('totalCap').value)||2080;
-  const interior = +(document.getElementById('interiorCost').value)||12;
-  const dep      = +(document.getElementById('deposit').value)||14.4;
-  const feeHike  = +(document.getElementById('feeHikeRev')?.value || document.getElementById('feeHike')?.value || 15);
-  const feeFreq  = +(document.getElementById('feeFreqRev')?.value || document.getElementById('feeFreq')?.value || 2);
-  const transFee = +(document.getElementById('transFee').value)||25000;
-  const avgSal   = +(document.getElementById('avgSal').value)||60000;
-  const salEsc   = +(document.getElementById('salEsc').value)||5;
-  const epfRate  = +(document.getElementById('epfRate').value)||12;
+  // A blank field means "not entered yet" → treat as 0, so a brand-new project
+  // computes to zeros (tables & charts stay empty until the user fills data in).
+  // A filled field keeps its value, including an explicit 0.
+  const vnum=(id)=>{const el=document.getElementById(id);if(!el)return NaN;const s=(el.value==null?'':el.value).trim();if(s==='')return NaN;const n=+s;return isFinite(n)?n:NaN;};
+  const vor =(id,d)=>{const n=vnum(id);return isNaN(n)?d:n;};
+  const cap      = vor('totalCap',0);
+  const interior = vor('interiorCost',0);
+  const dep      = vor('deposit',0);
+  const feeHike  = !isNaN(vnum('feeHikeRev')) ? vnum('feeHikeRev') : (!isNaN(vnum('feeHike')) ? vnum('feeHike') : 0);
+  // feeFreq is a divisor — never let it fall to 0.
+  const feeFreq  = Math.max(1, (!isNaN(vnum('feeFreqRev')) ? vnum('feeFreqRev') : (!isNaN(vnum('feeFreq')) ? vnum('feeFreq') : 1)));
+  const transFee = vor('transFee',0);
+  const avgSal   = vor('avgSal',0);
+  const salEsc   = vor('salEsc',0);
+  const epfRate  = vor('epfRate',0);
 
-  const rentArea = +(document.getElementById('rentArea').value)||150000;
-  const rentGST  = +(document.getElementById('rentGST').value)||18;
+  const rentArea = vor('rentArea',0);
+  const rentGST  = vor('rentGST',0);
 
   const yrs = Array.from({length:N},(_,i)=>`Y${i+1}`);
 
   // ── FEES per grade per year (15 grades) ────────────────────
-  // Read Year 1 fee from table inputs (or fall back to defaults)
+  // Year-1 fee comes from gFee1 (the single source of truth). A blank entry is 0
+  // so a new project shows no revenue until fees are typed in.
   const feesYr1 = GRADES.map((_,gi)=>{
-    const el=document.getElementById(`fy1_${gi}`);
-    return el ? (el.value===''||el.value===null ? DEFAULT_FEES_YR1[gi] : +el.value) : DEFAULT_FEES_YR1[gi];
+    const raw=gFee1[gi];
+    return (raw==null||raw==='') ? 0 : +raw;
   });
   const feesAll = GRADES.map((_,gi)=>
     Array.from({length:N},(_,y)=>
@@ -899,7 +914,7 @@ function compute(){
   });
 
   // ── ADMISSION CHARGE ────────────────────────────────────────
-  const admCharge = +(document.getElementById('admCharge')?.value||50000);
+  const admCharge = vor('admCharge',0);
   const admDisp=document.getElementById('admChargeDisp');
   if(admDisp) admDisp.textContent=fmtI(admCharge);
 
@@ -1223,7 +1238,7 @@ function compute(){
   document.getElementById('kpiGrid').innerHTML=`
     <div class="kpi"><div class="kpi-l">Total Revenue (${N}Yr)</div><div class="kpi-v">₹${totRevN.toFixed(0)}Cr</div><div class="kpi-s">Cumulative</div></div>
     <div class="kpi"><div class="kpi-l">Peak Revenue (Y${N})</div><div class="kpi-v">₹${totalRev[N-1].toFixed(1)}Cr</div><div class="kpi-s">Year ${N}</div></div>
-    <div class="kpi soft"><div class="kpi-l">Total Rent Paid</div><div class="kpi-v">₹${totRentN.toFixed(1)}Cr</div><div class="kpi-s">${(totRentN/totRevN*100).toFixed(0)}% of Revenue</div></div>
+    <div class="kpi soft"><div class="kpi-l">Total Rent Paid</div><div class="kpi-v">₹${totRentN.toFixed(1)}Cr</div><div class="kpi-s">${totRevN>0?(totRentN/totRevN*100).toFixed(0):'0'}% of Revenue</div></div>
     <div class="kpi soft"><div class="kpi-l">Total Interest</div><div class="kpi-v">₹${totIntN.toFixed(1)}Cr</div><div class="kpi-s">On ₹${totalLoanAmt.toFixed(1)}Cr Loans</div></div>
   `;
 
@@ -1258,7 +1273,7 @@ function compute(){
   const ebidMgn=Array.from({length:N},(_,y)=>totalRev[y]>0?ebid[y]/totalRev[y]:null);
   const netMgn =Array.from({length:N},(_,y)=>totalRev[y]>0?netPL[y]/totalRev[y]:null);
   const rentPct=Array.from({length:N},(_,y)=>totalRev[y]>0?totalRent[y]/totalRev[y]:null);
-  const occ    =Array.from({length:N},(_,y)=>totalStudents[y]/cap);
+  const occ    =Array.from({length:N},(_,y)=> cap>0 ? totalStudents[y]/cap : 0);
 
   const rDefs=[
     ['Student Count', totalStudents.map(fmtI)],

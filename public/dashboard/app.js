@@ -98,8 +98,9 @@ async function newProject(name){
   await saveProjectIndex();
   // Switch to new project
   _currentProjectId = id;
-  // Reset all state to defaults for the new project
-  resetToDefaults();
+  // Reset all state to a blank slate for the new project
+  resetToBlank();
+  if(typeof setRentMode==='function') setRentMode('formula'); // sync rent toggle UI
   renderProjectSelect();
   renderProjectsGrid();
   // Switch to overview tab so user can fill in details
@@ -113,32 +114,41 @@ async function newProject(name){
   setSaveIndicator('🆕 New project — enter data and click 💾 Save','#888');
 }
 
-function resetToDefaults(){
-  // Reset form inputs to their default values
-  const defaults = {
-    projYrs:'30', schoolName:'New School', city:'', baseYr:'FY2026', board:'CBSE',
-    totalCap:'2080', avgSal:'60000', salEsc:'5', epfRate:'12',
-    feeHike:'15', feeFreq:'2', feeHikeRev:'15', feeFreqRev:'2',
-    admCharge:'50000', transFee:'25000',
-    rentArea:'150000', rentBase:'80', rentGST:'18', rentEscPct:'15', rentEscFreq:'3', rentGSTm:'18',
-    interiorCost:'12', deposit:'14.4', equity:'0'
-  };
-  Object.entries(defaults).forEach(([id,val])=>{ const el=document.getElementById(id); if(el) el.value=val; });
-  // Reset grade fees
-  const defFees=[180000,180000,180000,200000,200000,200000,200000,200000,230000,230000,230000,230000,230000,200000,200000];
-  defFees.forEach((f,gi)=>{ const el=document.getElementById('fy1_'+gi); if(el) el.value=f; });
-  // Reset students
-  gStudents = makeDefaultStudents();
-  gradeCapacity = [160,160,160,160,160,160,160,160,160,160,160,160,160,160,160];
-  // Reset loans
-  loanRows = [{name:'Loan 1 — Fit-out & Deposit', takenYr:1, amt:26.4, rate:8.1, tenure:10, repayStartYr:1}];
-  // Reset rent
+// A brand-new project starts completely blank — no pre-filled numbers on any
+// tab. Placeholders still hint at typical values, and the calculations/charts
+// stay at zero until the user enters data manually.
+function resetToBlank(){
+  // 1) Clear every user-entered field (identity, investment, fees, staffing, rent).
+  const BLANK_IDS = [
+    'schoolName','city','baseYr','totalCap','avgSal','salEsc','epfRate',
+    'feeHike','feeFreq','feeHikeRev','feeFreqRev','admCharge','transFee',
+    'rentArea','rentBase','rentGST','rentEscPct','rentEscFreq','rentGSTm','rentCapSqFt',
+    'interiorCost','deposit','equity'
+  ];
+  BLANK_IDS.forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  // 2) Keep only the structural choices the model needs to draw its tables.
+  const yEl=document.getElementById('projYrs'); if(yEl) yEl.value='30';
+  const bEl=document.getElementById('board');   if(bEl) bEl.selectedIndex=0;
+  // 3) Year-1 fees blank (gFee1 is the source of truth; also clear any live inputs).
+  gFee1 = GRADES.map(()=>null);
+  GRADES.forEach((_,gi)=>{ const el=document.getElementById('fy1_'+gi); if(el) el.value=''; });
+  // 4) No students / no staff yet. Capacity keeps a sensible default so the
+  //    student grid stays editable (cells lock only when capacity is 0).
+  gStudents = GRADES.map(()=>Array(MAX_YRS).fill(0));
+  gradeCapacity = GRADES.map(()=>160);
+  staffArr = Array(MAX_YRS).fill(0);
+  gFees = GRADES.map(()=>Array(MAX_YRS).fill(null));
+  // 5) One empty loan row.
+  loanRows = [{name:'Loan 1', takenYr:1, amt:0, rate:0, tenure:10, repayStartYr:1}];
+  // 6) Rent zeroed, formula mode.
   rentMode = 'formula';
-  rentArr = Array(MAX_YRS).fill(0).map((_,i)=>{ let r=80; for(let y=1;y<=i;y++) if(y%3===0) r*=1.15; return +r.toFixed(2); });
+  rentArr = Array(MAX_YRS).fill(0);
   rentManualArr = Array(MAX_YRS).fill(0);
-  // Reset ledger overrides (keep structure, reset values)
-  expLedgers.forEach(l=>{ if(!l.auto){ l.manualVals=[]; l.mode='formula'; } l.manualOverride=false; });
+  // 7) Expense ledgers: keep the heads/labels, zero every value.
+  expLedgers.forEach(l=>{ l.yr1=0; l.esc=0; l.mode='formula'; l.manualVals=[]; l.manualOverride=false; });
 }
+// Back-compat alias (older call sites).
+function resetToDefaults(){ resetToBlank(); }
 
 async function renameProject(id){
   const pid = id || _currentProjectId;
@@ -313,6 +323,8 @@ function collectInputState(){
   inputs._rentManualArr = [...rentManualArr];
   return {
     inputs,
+    gFee1: gFee1.map(v=>(v==null||v==='')?null:+v),
+    staffArr: [...staffArr],
     gStudents: gStudents.map(row=>[...row]),
     gradeCapacity: [...gradeCapacity],
     loanRows: JSON.parse(JSON.stringify(loanRows)),
@@ -353,6 +365,14 @@ function applyState(s){
     if(s.inputs && s.inputs._rentManualArr && Array.isArray(s.inputs._rentManualArr)){
       rentManualArr = s.inputs._rentManualArr.map(v=>+v||0);
     }
+    // Year-1 fees: prefer the stored gFee1; fall back to legacy fy1_ inputs; else keep current.
+    if(s.gFee1 && Array.isArray(s.gFee1)){
+      gFee1 = GRADES.map((_,gi)=>{ const v=s.gFee1[gi]; return (v==null||v==='')?null:+v; });
+    } else if(s.inputs){
+      const hasLegacy = GRADES.some((_,gi)=>s.inputs['fy1_'+gi]!==undefined);
+      if(hasLegacy) gFee1 = GRADES.map((_,gi)=>{ const v=s.inputs['fy1_'+gi]; return (v==null||v==='')?null:+v; });
+    }
+    if(s.staffArr && Array.isArray(s.staffArr)) staffArr = s.staffArr.map(v=>+v||0);
     if(s.gStudents && s.gStudents.length===GRADES.length) gStudents = s.gStudents.map(row=>[...row]);
     if(s.gradeCapacity) gradeCapacity = s.gradeCapacity.map(v=>typeof v==='number'?v:160);
     if(s.loanRows) loanRows = JSON.parse(JSON.stringify(s.loanRows));
@@ -524,6 +544,9 @@ function downloadPDF(){
   const N=+(document.getElementById('projYrs').value)||30;
   for(const h of EXP_HEADS){ activeExpHead=h.id; buildExpHeadContent(N,allAutoMap); }
   activeExpHead=origHead;
+  // Charts render at 0px while their tab is hidden. Now that every section is
+  // visible, resize them so they actually paint into the printed/PDF output.
+  try{ if(typeof charts==='object') Object.values(charts).forEach(c=>{try{c.resize();c.update('none');}catch(e){}}); }catch(e){}
   const style=document.createElement('style');
   style.id='_print_style';
   style.textContent=`
@@ -532,26 +555,41 @@ function downloadPDF(){
       .hdr,.tabbar{display:none!important;}
       .sec{display:block!important;page-break-before:always;}
       .sec:first-of-type{page-break-before:avoid;}
-      .card{box-shadow:none!important;border:1px solid #ddd!important;}
+      .card{box-shadow:none!important;border:1px solid #ddd!important;page-break-inside:avoid;}
       input,select{border:none!important;background:transparent!important;padding:0!important;}
+      .g2{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;}
+      .chart-wrap{height:320px!important;page-break-inside:avoid;}
+      .chart-wrap canvas{width:100%!important;height:100%!important;}
       @page{size:A3 landscape;margin:15mm;}
     }`;
   document.head.appendChild(style);
-  window.print();
+  // Give Chart.js a moment to finish resizing before the print snapshot.
   setTimeout(()=>{
-    hidden.forEach(t=>t.classList.remove('on'));
-    document.getElementById('_print_style')?.remove();
-    // Restore active expense head
-    buildExpHeadContent(N,allAutoMap);
-  },1500);
+    window.print();
+    setTimeout(()=>{
+      hidden.forEach(t=>t.classList.remove('on'));
+      document.getElementById('_print_style')?.remove();
+      // Restore active expense head + chart sizes for on-screen view
+      buildExpHeadContent(N,allAutoMap);
+      try{ if(typeof charts==='object') Object.values(charts).forEach(c=>{try{c.resize();}catch(e){}}); }catch(e){}
+    },800);
+  },350);
 }
 
-/* ── Word (.doc) download via downloads capability ──────────── */
+/* ── Word (.doc) download ───────────────────────────────────── */
+/* Produces a clean, readable Word document:
+   • Overview rendered as field/value tables (no orphan headings)
+   • Every data table, with inputs flattened to plain text
+   • All board charts embedded as images (via a single-file MHTML package,
+     which Word renders reliably — base64 <img> alone is not dependable)
+   • Landscape, zebra-striped tables and section banners for readability
+   Empty sections are skipped entirely, so there are no "title then blank space". */
 async function downloadWord(){
   document.getElementById('dlMenu').style.display='none';
   showToast('⏳ Building document…');
 
-  // Temporarily show all sec panels
+  // Make sure every section is populated (expense sub-heads) and visible so the
+  // charts have a real size to snapshot from.
   const secs=document.querySelectorAll('.sec');
   const wasHidden=[];
   secs.forEach(t=>{if(!t.classList.contains('on')){wasHidden.push(t);t.classList.add('on');}});
@@ -559,36 +597,141 @@ async function downloadWord(){
   const allAutoMap=window._lastAutoMap||{};
   const N=+(document.getElementById('projYrs').value)||30;
   for(const h of EXP_HEADS){ activeExpHead=h.id; buildExpHeadContent(N,allAutoMap); }
-  activeExpHead=origHead;
-
-  const sections=[];
-  document.querySelectorAll('.sec').forEach(pane=>{
-    const label=pane.id.replace('tab-','').replace(/-/g,' ').toUpperCase();
-    sections.push(`<h2 style="color:#12503b;font-family:Arial;page-break-before:always">${label}</h2>`);
-    pane.querySelectorAll('table').forEach(tbl=>{
-      // Clone and strip inputs — replace with their values as plain text
-      const clone=tbl.cloneNode(true);
-      clone.querySelectorAll('input').forEach(inp=>{
-        const span=document.createElement('span');
-        span.textContent=inp.value;
-        inp.replaceWith(span);
-      });
-      clone.querySelectorAll('button').forEach(b=>b.remove());
-      sections.push(clone.outerHTML);
-      sections.push('<br>');
-    });
-  });
-
-  wasHidden.forEach(t=>t.classList.remove('on'));
   activeExpHead=origHead; buildExpHeadContent(N,allAutoMap);
 
-  const html=`<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>body{font-family:Arial,sans-serif;font-size:9pt;}table{border-collapse:collapse;width:100%;margin-bottom:10pt;}td,th{border:1px solid #bbb;padding:3pt 4pt;font-size:7.5pt;}th{background:#12503b;color:#fff;font-weight:bold;}h2{font-size:13pt;color:#12503b;margin:14pt 0 5pt;}.tr-tot td{font-weight:bold;background:#f0f0f0;}</style></head><body><h1 style='font-size:16pt;color:#12503b;font-family:Arial;'>SCHOOL PROJECTION DASHBOARD</h1><p style='color:#888;font-size:8pt;'>Generated: ${new Date().toLocaleString('en-IN')}</p><hr>${sections.join('')}</body></html>`;
+  // Snapshot the charts to PNG (resize first — they are 0px while hidden).
+  try{ if(typeof charts==='object') Object.values(charts).forEach(c=>{try{c.resize();c.update('none');}catch(e){}}); }catch(e){}
+  await new Promise(r=>setTimeout(r,350));
+  const CHART_DEFS=[
+    ['cRevExp','Revenue vs Total Expenses (₹ Cr)'],
+    ['cPL','Net P&L & Cumulative (₹ Cr)'],
+    ['cStudents','Student Strength vs Capacity'],
+    ['cCF','Cumulative Cashflow (₹ Cr)'],
+    ['cDSCR','DSCR by Year (Debt Coverage)'],
+    ['cRentPct','Rent % of Revenue'],
+  ];
+  const chartImgs=[]; // {title, dataUrl}
+  CHART_DEFS.forEach(([id,title])=>{
+    const c=(typeof charts==='object')?charts[id]:null;
+    if(!c) return;
+    try{
+      const dataUrl=c.toBase64Image('image/png',1);
+      if(dataUrl && dataUrl.indexOf('base64,')>-1 && dataUrl.length>2000){
+        chartImgs.push({title, dataUrl});
+      }
+    }catch(e){ /* skip a chart that won't snapshot */ }
+  });
 
-  // Trigger a real .doc download via a Blob (works on any static host).
+  // ── helpers ────────────────────────────────────────────────
+  const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const val=id=>{const el=document.getElementById(id);if(!el)return '';if(el.tagName==='SELECT')return el.options[el.selectedIndex]?.text||'';return el.value||'';};
+  // Flatten a live table into clean Word HTML (inputs/selects → text, drop buttons/styles,
+  // keep .tr-tot so totals stay bold).
+  const cleanTable=tbl=>{
+    const clone=tbl.cloneNode(true);
+    clone.removeAttribute('id'); clone.removeAttribute('style');
+    clone.querySelectorAll('input').forEach(inp=>{const s=document.createElement('span');s.textContent=inp.value;inp.replaceWith(s);});
+    clone.querySelectorAll('select').forEach(sel=>{const s=document.createElement('span');s.textContent=sel.options[sel.selectedIndex]?.text||'';sel.replaceWith(s);});
+    clone.querySelectorAll('button').forEach(b=>b.remove());
+    clone.querySelectorAll('*').forEach(el=>{
+      const keep=el.classList&&el.classList.contains('tr-tot');
+      el.removeAttribute('style'); el.removeAttribute('id'); el.removeAttribute('title');
+      el.removeAttribute('class'); if(keep) el.setAttribute('class','tr-tot');
+    });
+    return clone.outerHTML;
+  };
+  const kv=rows=>{const r=rows.filter(x=>String(x[1]).trim()!=='');return r.length?`<table class="kv">${r.map(x=>`<tr><td class="k">${esc(x[0])}</td><td class="v">${esc(x[1])}</td></tr>`).join('')}</table>`:'';};
+
+  const blocks=[];
+  const addSection=(title,bodyHtml)=>{ if(bodyHtml&&bodyHtml.trim()) blocks.push(`<div class="sblk"><h2>${esc(title)}</h2>${bodyHtml}</div>`); };
+
+  // ── OVERVIEW (field/value, not an empty heading) ────────────
+  const projYrsVal=(document.getElementById('projYrs')||{}).value||''; // numeric, e.g. "30"
+  const sub=(title,rows)=>{const t=kv(rows);return t?`<h3>${esc(title)}</h3>${t}`:'';};
+  const ovBody =
+    sub('School Identity',[
+      ['School Name',val('schoolName')],['Board',val('board')],['City / Location',val('city')],
+      ['Base Year',val('baseYr')],['Projection Period',projYrsVal?projYrsVal+' Years':''],
+      ['Total Student Capacity',val('totalCap')],
+    ])+
+    sub('Investment',[
+      ['Interior / Fit-out Cost (₹ Cr)',val('interiorCost')],['Security Deposit (₹ Cr)',val('deposit')],
+      ['Total Loan Amount',val('totalLoanDisp')],['Equity / Own Contribution (₹ Cr)',val('equity')],
+    ])+
+    sub('Fees & Staffing',[
+      ['Default Fee Hike (%)',val('feeHike')],['Fee Hike Every (Years)',val('feeFreq')],
+      ['Transport Fee / Student (₹/yr)',val('transFee')],['One-time Admission Fee (₹)',val('admCharge')],
+      ['Avg Monthly Salary — Y1 (₹)',val('avgSal')],['Salary Escalation (%/yr)',val('salEsc')],
+      ['EPF Employer Rate (%)',val('epfRate')],
+    ]);
+  addSection('Project Overview', ovBody);
+
+  // ── DATA SECTIONS — each card's heading + its tables ─────────
+  const DATA_SECS=[
+    ['tab-expenses','Expenses'],
+    ['tab-revenue','Revenue'],
+    ['tab-rental','Rental'],
+    ['tab-loan','Loan'],
+    ['tab-summary','Summary'],
+    ['tab-cashflow','Cashflow & IRR'],
+  ];
+  DATA_SECS.forEach(([pid,title])=>{
+    const pane=document.getElementById(pid);
+    if(!pane) return;
+    let body='';
+    pane.querySelectorAll('.card').forEach(card=>{
+      const tables=[...card.querySelectorAll('table')].filter(t=>t.querySelector('td'));
+      if(!tables.length) return; // skip cards that carry no data → no orphan headings
+      const hd=card.querySelector('.card-hd');
+      const hdTxt=hd?(hd.textContent||'').trim():'';
+      if(hdTxt) body+=`<h3>${esc(hdTxt)}</h3>`;
+      tables.forEach(tbl=>{ body+=`<div class="twrap">${cleanTable(tbl)}</div>`; });
+    });
+    addSection(title, body);
+  });
+
+  // ── CHARTS (embedded as data-URI images; Word/Writer render these inline) ──
+  if(chartImgs.length){
+    const body=chartImgs.map(c=>`<div class="chart"><h3>${esc(c.title)}</h3><img src="${c.dataUrl}" width="620"></div>`).join('');
+    addSection('Charts', body);
+  }
+
+  // restore on-screen view
+  wasHidden.forEach(t=>t.classList.remove('on'));
+  activeExpHead=origHead; buildExpHeadContent(N,allAutoMap);
+  try{ if(typeof charts==='object') Object.values(charts).forEach(c=>{try{c.resize();}catch(e){}}); }catch(e){}
+
+  const schoolDisp=val('schoolName')||'School Projection';
+  const css=`
+    @page{size:A4 landscape;margin:14mm;mso-page-orientation:landscape;}
+    body{font-family:'Segoe UI',Arial,sans-serif;font-size:10.5pt;color:#1c1c1c;}
+    h1{font-size:20pt;color:#12503b;margin:0 0 2pt;}
+    .meta{color:#6b6b6b;font-size:9pt;margin:0 0 12pt;}
+    h2{font-size:15pt;color:#ffffff;background:#12503b;padding:6pt 10pt;margin:0 0 10pt;}
+    h3{font-size:11.5pt;color:#12503b;margin:14pt 0 5pt;border-bottom:1px solid #cdddd4;padding-bottom:2pt;}
+    .sblk{page-break-before:always;}
+    .sblk:first-of-type{page-break-before:avoid;}
+    table{border-collapse:collapse;width:100%;margin:0 0 12pt;}
+    td,th{border:1px solid #c9c9c9;padding:4pt 6pt;font-size:8.5pt;text-align:right;vertical-align:top;}
+    th{background:#eaf2ee;color:#12503b;font-weight:bold;text-align:center;}
+    td:first-child,th:first-child{text-align:left;}
+    tr.tr-tot td{font-weight:bold;background:#e4efe9;}
+    table.kv{width:auto;min-width:55%;}
+    table.kv td{font-size:10pt;text-align:left;}
+    table.kv td.k{font-weight:bold;color:#333;background:#f3f6f4;width:280px;}
+    .chart{margin:0 0 16pt;page-break-inside:avoid;}
+    .chart img{border:1px solid #d9d9d9;}
+  `;
+  const bodyHtml=`<h1>${esc(schoolDisp)} — Financial Projection</h1>`+
+    `<p class="meta">Malpani Group ${projYrsVal?projYrsVal+'-Year ':''}Financial Model &nbsp;&middot;&nbsp; Generated: ${esc(new Date().toLocaleString('en-IN'))}</p>`+
+    blocks.join('');
+  const html=`<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>90</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]--><style>${css}</style></head><body>${bodyHtml}</body></html>`;
+
   try{
-    const schoolName=(document.getElementById('schoolName')?.value||'School').replace(/[^\w\-]+/g,'_');
-    const fname=schoolName+'_Projection_Dashboard.doc';
-    // BOM + HTML; Word opens HTML-based .doc files natively.
+    const fn=(val('schoolName')||'School').replace(/[^\w\-]+/g,'_');
+    const fname=fn+'_Projection_Dashboard.doc';
+    // BOM + HTML; Word & Writer open HTML-based .doc files and render the
+    // embedded data-URI chart images inline.
     const blob=new Blob(['﻿'+html],{type:'application/msword'});
     const url=URL.createObjectURL(blob);
     const a=document.createElement('a');
@@ -600,13 +743,8 @@ async function downloadWord(){
   } catch(e){
     console.warn('[word] download failed, opening in new tab:',e);
     const win=window.open('','_blank');
-    if(win){
-      win.document.write(html);
-      win.document.close();
-      showToast('✅ Opened in new tab — use File → Save As (.doc)');
-    } else {
-      showToast('⚠ Download blocked — allow downloads/pop-ups and try again');
-    }
+    if(win){ win.document.write(html); win.document.close(); showToast('✅ Opened in new tab — use File → Save As (.doc)'); }
+    else showToast('⚠ Download blocked — allow downloads/pop-ups and try again');
   }
 }
 
