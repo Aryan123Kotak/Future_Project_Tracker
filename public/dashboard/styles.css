@@ -279,3 +279,27 @@ td input.cell-in.fee-in{background:color-mix(in srgb,var(--saffron) 8%,transpare
 td input.cell-in.fee-in:focus{border-color:var(--saffron);}
 td input.cell-in.rent-manual{background:color-mix(in srgb,var(--red) 6%,transparent);border-color:color-mix(in srgb,var(--red) 30%,transparent);}
 td input.cell-in.rent-manual:focus{border-color:var(--red);}
+
+/* ── Revenue sheet-style section bands ─────────────────────────
+   The Revenue tab is laid out as one continuous "spreadsheet" view,
+   mirroring the Revenue sheet: stacked sections, each introduced by a
+   coloured band, with the Y1–Y15 columns shared across them. */
+.rv-band{
+  font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--on-red);background:var(--red-dk);padding:8px 14px;
+  border-radius:9px 9px 0 0;margin-top:16px;
+}
+.rv-band:first-of-type{margin-top:4px;}
+.rv-band--fee{background:var(--saffron);}
+.rv-band--tr{background:#4527a0;}
+.rv-band--adm{background:var(--red);}
+.rv-band span{font-weight:400;text-transform:none;letter-spacing:0;opacity:.88;font-size:10.5px;margin-left:8px;}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .rv-band--tr{background:#6a52c7;}}
+:root[data-theme=dark] .rv-band--tr{background:#6a52c7;}
+/* card that sits flush under a band */
+.card.rv-card{padding:0;overflow:hidden;margin-bottom:0;border-radius:0 0 14px 14px;border-top:none;}
+.card.rv-card .tw{border:none;border-radius:0 0 14px 14px;}
+.card.rv-card + .rv-band{margin-top:16px;}
+/* capacity column + computed-section rows */
+td.rv-cap,th.rv-cap{background:rgba(0,0,0,.05);font-weight:700;}
+tr.rv-avg td{font-weight:700;background:var(--red-lt)!important;color:var(--ink)!important;}
