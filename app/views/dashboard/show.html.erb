@@ -180,34 +180,42 @@
     </div>
   </div>
 
-  <!-- Grade-group sub-tabs -->
-  <div class="card" style="padding:0;">
-    <div id="revSubTabBar" style="display:flex;flex-wrap:wrap;gap:0;border-bottom:2px solid var(--line);background:var(--surf-s);"></div>
-    <div id="revSubTabContent" style="padding:16px;"></div>
-  </div>
+  <!-- ═══ Sheet-style stacked sections (Y1–Y15 shared columns) ═══ -->
 
-  <!-- TABLE 3: Revenue summary -->
-  <div class="card">
-    <div class="card-hd">Table 3 — Tuition Fee Revenue by Grade (₹ Crores) &nbsp;
-      <span style="font-size:10px;font-weight:400;color:var(--ink-m);">Auto-computed · Students × Fee ÷ 1 Crore</span>
-    </div>
-    <div class="tw"><table id="revCalcTable"></table></div>
-  </div>
+  <!-- Section 1 · Fees -->
+  <div class="rv-band rv-band--fee">Fees
+    <span>tuition fee per grade (₹) · Year&nbsp;1 editable, escalates by the hike set above</span></div>
+  <div class="card rv-card"><div class="tw"><table id="feeInputTable"></table></div></div>
 
-  <!-- TABLE 4: New Admissions & One-time Revenue -->
-  <div class="card" style="border-left:4px solid #2e7d32;">
-    <div class="card-hd">Table 4 — New Admissions &amp; One-time Revenue &nbsp;
-      <span style="font-size:10px;font-weight:400;color:var(--ink-m);">
-        New admissions = increase in student count vs prior year ·
-        Revenue = new admissions × ₹<span id="admChargeDisp">50,000</span>
-      </span>
-    </div>
-    <div class="tw"><table id="admTable"></table></div>
-  </div>
+  <!-- Section 2 · No. of Students -->
+  <div class="rv-band">No. of Students
+    <span>editable per grade / year · capped at Max Capacity · Total &amp; % capacity utilisation</span></div>
+  <div class="card rv-card" id="revStudentWrap"></div>
 
-  <!-- Hidden containers still needed by buildRevTable() -->
-  <div style="display:none;"><table id="feeInputTable"></table></div>
-  <div style="display:none;" id="revStudentWrap"></div>
+  <!-- Section 3 · Revenue -->
+  <div class="rv-band">Revenue
+    <span>₹ Crores · auto-computed (students × fee ÷ 1 Crore)</span></div>
+  <div class="card rv-card"><div class="tw"><table id="revCalcTable"></table></div></div>
+
+  <!-- Section 4 · Deposit -->
+  <div class="rv-band rv-band--fee">Deposit
+    <span>one-time refundable deposit per student (₹) · deposit income (₹Cr)</span></div>
+  <div class="card rv-card"><div class="tw"><table id="depTable"></table></div></div>
+
+  <!-- Section 5 · Transport -->
+  <div class="rv-band rv-band--tr">Transport
+    <span>fees, income, expense &amp; net (₹)</span></div>
+  <div class="card rv-card"><div class="tw"><table id="transportTable"></table></div></div>
+
+  <!-- Section 6 · Other Income -->
+  <div class="rv-band rv-band--tr">Other Income
+    <span>₹ Crores</span></div>
+  <div class="card rv-card"><div class="tw"><table id="otherIncTable"></table></div></div>
+
+  <!-- Section 7 · New Admissions & One-time Revenue (existing working) -->
+  <div class="rv-band rv-band--adm">New Admissions &amp; One-time Revenue
+    <span>new admissions = increase vs prior year · revenue = new admissions × ₹<span id="admChargeDisp">50,000</span></span></div>
+  <div class="card rv-card"><div class="tw"><table id="admTable"></table></div></div>
 </div>
 
 <!-- ═══════ TAB 4 · RENTAL ══════════════════════════════════ -->

@@ -71,6 +71,16 @@ const DEFAULT_FEES_YR1 = [
   200000,200000  // Gr11-12
 ];
 
+// ── Revenue sheet display constants (presentation only — these feed the
+//    Deposit / Transport / Other Income sections of the Revenue tab, which
+//    mirror the source sheet. They do NOT change any P&L calculation; the
+//    app's own transport revenue (transFee → revTrans) is untouched). ──
+const DEPOSIT_PER_STUDENT   = 120000;   // ₹ one-time refundable deposit (sheet)
+const TRANSPORT_FEE_YR1     = 25000;    // ₹ avg transport fee, Year 1 (sheet)
+const TRANSPORT_FEE_ESC     = 0.075;    // +7.5% / year (sheet)
+const TRANSPORT_USER_RATIO  = 0.90;     // 90% of students use transport (sheet)
+const TRANSPORT_EXP_RATIO   = 0.80;     // expense = 80% of income (sheet)
+
 // ── Expense structure: 7 heads, each with ledgers ────────────
 // Ledger: {id, label, yr1(₹L), esc(%), mode:'formula'|'manual', manualVals:[], auto:bool}
 // auto=true → computed from elsewhere (salaries, EPF, transport), not user-editable
@@ -710,8 +720,61 @@ function buildRevTable(N){
       for(let y=1;y<N;y++) h+=`<td id="fd_${gi}_${y}" style="color:var(--ink-m);font-size:11px;text-align:right;">—</td>`;
       h+=`</tr>`;
     });
+    // Average Fees row — mirrors the sheet (avg of all grade fees per year); filled in compute()
+    h+=`<tr class="rv-avg"><td>Average Fees (₹)</td>`;
+    for(let y=0;y<N;y++) h+=`<td id="avgfee_${y}">—</td>`;
+    h+=`</tr>`;
     h+=`</tbody>`;
     feeT.innerHTML=h;
+  }
+
+  // ── DEPOSIT table — ₹1,20,000 per student (display) + deposit income (₹Cr) ──
+  const depT=document.getElementById('depTable');
+  if(depT){
+    let h=`<thead><tr><th style="text-align:left;min-width:100px;">Grade</th>${yHdr}</tr></thead><tbody>`;
+    GRADES.forEach((g)=>{
+      h+=`<tr><td style="font-weight:600;">${g}</td>`;
+      for(let y=0;y<N;y++) h+=`<td>${fmtI(DEPOSIT_PER_STUDENT)}</td>`;
+      h+=`</tr>`;
+    });
+    h+=`<tr class="tr-tot"><td>Deposit Income (₹Cr)</td>`;
+    for(let y=0;y<N;y++) h+=`<td id="depinc_${y}">—</td>`;
+    h+=`</tr></tbody>`;
+    depT.innerHTML=h;
+  }
+
+  // ── TRANSPORT table — sheet breakdown (display only; does not feed P&L) ──
+  const trT=document.getElementById('transportTable');
+  if(trT){
+    const row=(label,prefix)=>{
+      let r=`<tr><td style="font-weight:600;">${label}</td>`;
+      for(let y=0;y<N;y++) r+=`<td id="${prefix}_${y}">—</td>`;
+      return r+`</tr>`;
+    };
+    let h=`<thead><tr><th style="text-align:left;min-width:180px;">Row</th>${yHdr}</tr></thead><tbody>`;
+    h+=row('Avg transport fees (₹)','tf');
+    h+=row('Income (₹)','ti');
+    h+=row('Expense (₹)','te');
+    h+=`<tr class="tr-tot"><td>Net Income from transport (₹)</td>`;
+    for(let y=0;y<N;y++) h+=`<td id="tn_${y}">—</td>`;
+    h+=`</tr>`;
+    h+=row('Income per student (₹)','tps');
+    h+=row('Transport Income (₹Cr)','tcr');
+    h+=`</tbody>`;
+    trT.innerHTML=h;
+  }
+
+  // ── OTHER INCOME table (display only) ──
+  const oiT=document.getElementById('otherIncTable');
+  if(oiT){
+    let h=`<thead><tr><th style="text-align:left;min-width:180px;">Row</th>${yHdr}</tr></thead><tbody>`;
+    h+=`<tr><td style="font-weight:600;">Other Income (₹Cr)</td>`;
+    for(let y=0;y<N;y++) h+=`<td id="oinc_${y}">—</td>`;
+    h+=`</tr>`;
+    h+=`<tr class="tr-tot"><td>Transport + Other (₹Cr)</td>`;
+    for(let y=0;y<N;y++) h+=`<td id="trother_${y}">—</td>`;
+    h+=`</tr></tbody>`;
+    oiT.innerHTML=h;
   }
 
   // ── TABLE 2: Students — fully editable, with Max Capacity ───
@@ -750,8 +813,6 @@ function buildRevTable(N){
     h+=`</tbody></table></div>`;
     wrap.innerHTML=h;
   }
-  // Build grade-group sub-tabs
-  buildRevSubTabs(N);
 }
 
 function resetFees(){
@@ -1077,6 +1138,45 @@ function compute(){
   rcHtml+=`<tr><td>Transport</td>${revTrans.slice(0,N).map(v=>`<td>${v.toFixed(2)}</td>`).join('')}<td>${revTrans.slice(0,N).reduce((a,b)=>a+b,0).toFixed(2)}</td></tr>`;
   rcHtml+=`<tr class="tr-tot"><td>TOTAL FEE REVENUE (₹Cr)</td>${totalFeeRev.slice(0,N).map(v=>`<td>${v.toFixed(2)}</td>`).join('')}<td style="color:var(--red)">${totalFeeRev.slice(0,N).reduce((a,b)=>a+b,0).toFixed(2)}</td></tr>`;
   document.getElementById('revCalcTable').innerHTML=rcHtml+'</tbody>';
+
+  // ── Average Fees row (sheet) — avg of all 15 grade fees, per year ──
+  for(let y=0;y<N;y++){
+    const el=document.getElementById('avgfee_'+y);
+    if(el){
+      const avg=Math.round(GRADES.reduce((a,_,gi)=>a+feesAll[gi][y],0)/GRADES.length);
+      el.textContent=fmtI(avg);
+    }
+  }
+
+  // ── Deposit Income (₹Cr) — new students that year × ₹1,20,000 (display) ──
+  for(let y=0;y<N;y++){
+    const el=document.getElementById('depinc_'+y);
+    if(el){
+      const depCr=GRADES.reduce((a,_,gi)=>a+newAdm[gi][y]*DEPOSIT_PER_STUDENT,0)/1e7;
+      el.textContent=depCr.toFixed(2);
+    }
+  }
+
+  // ── Transport section (sheet breakdown; display only — does NOT feed P&L) ──
+  for(let y=0;y<N;y++){
+    const fee  = Math.round(TRANSPORT_FEE_YR1*Math.pow(1+TRANSPORT_FEE_ESC,y));
+    const users= totalStudents[y]*TRANSPORT_USER_RATIO;
+    const inc  = users*fee;
+    const exp  = inc*TRANSPORT_EXP_RATIO;
+    const net  = inc-exp;
+    const ps   = users>0 ? net/users : 0;
+    const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+    set('tf_'+y,  fmtI(fee));
+    set('ti_'+y,  fmtI(Math.round(inc)));
+    set('te_'+y,  fmtI(Math.round(exp)));
+    set('tn_'+y,  fmtI(Math.round(net)));
+    set('tps_'+y, fmtI(Math.round(ps)));
+    set('tcr_'+y, (net/1e7).toFixed(2));
+    // ── Other Income (sheet has none → 0) + Transport+Other total ──
+    const otherCr=0;
+    set('oinc_'+y, otherCr.toFixed(2));
+    set('trother_'+y, (net/1e7+otherCr).toFixed(2));
+  }
 
   // ── Table 4 — New Admissions & One-time Revenue ───────────────
   const admEl = document.getElementById('admTable');
