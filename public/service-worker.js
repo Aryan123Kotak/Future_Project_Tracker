@@ -2,7 +2,7 @@
    Caches static dashboard assets for fast loads / installability.
    Navigations and /db API calls always go to the network (auth + live data). */
 'use strict';
-const CACHE = 'spd-rails-v3';
+const CACHE = 'spd-rails-v4';
 const ASSETS = [
   '/dashboard/styles.css',
   '/dashboard/chart.umd.js',
